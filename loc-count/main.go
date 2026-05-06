@@ -34,26 +34,40 @@ func main() {
 		os.Exit(1)
 	}
 
-	type dirCount struct {
-		dir   string
+	type extCount struct {
+		ext   string
 		count int
 	}
 
-	var sorted []dirCount
+	dirs := make([]string, 0, len(counts))
+	for d := range counts {
+		dirs = append(dirs, d)
+	}
+	sort.Strings(dirs)
+
 	total := 0
-	for d, count := range counts {
-		sorted = append(sorted, dirCount{d, count})
-		total += count
+	for _, d := range dirs {
+		fmt.Println(d)
+
+		extMap := counts[d]
+		exts := make([]extCount, 0, len(extMap))
+		for ext, count := range extMap {
+			exts = append(exts, extCount{ext, count})
+		}
+		sort.Slice(exts, func(i, j int) bool {
+			return exts[i].ext < exts[j].ext
+		})
+
+		dirTotal := 0
+		for _, ec := range exts {
+			fmt.Printf("  %s: %d\n", ec.ext, ec.count)
+			dirTotal += ec.count
+		}
+		fmt.Printf("  Total: %d\n\n", dirTotal)
+		total += dirTotal
 	}
 
-	sort.Slice(sorted, func(i, j int) bool {
-		return sorted[i].dir < sorted[j].dir
-	})
-
-	for _, dc := range sorted {
-		fmt.Printf("%s: %d\n", dc.dir, dc.count)
-	}
-	fmt.Printf("\nTotal lines of code: %d\n", total)
+	fmt.Printf("Total lines of code: %d\n", total)
 }
 
 func parseExtensions(extStr string) map[string]bool {
@@ -70,8 +84,8 @@ func parseExtensions(extStr string) map[string]bool {
 	return exts
 }
 
-func countLines(root string, exts map[string]bool, maxDepth int) (map[string]int, error) {
-	counts := make(map[string]int)
+func countLines(root string, exts map[string]bool, maxDepth int) (map[string]map[string]int, error) {
+	counts := make(map[string]map[string]int)
 
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
@@ -114,7 +128,16 @@ func countLines(root string, exts map[string]bool, maxDepth int) (map[string]int
 		if dir != "." {
 			displayDir = "./" + dir + "/"
 		}
-		counts[displayDir] += count
+
+		displayExt := ext
+		if displayExt == "" {
+			displayExt = "(no extension)"
+		}
+
+		if counts[displayDir] == nil {
+			counts[displayDir] = make(map[string]int)
+		}
+		counts[displayDir][displayExt] += count
 		return nil
 	})
 
