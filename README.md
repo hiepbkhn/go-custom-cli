@@ -2,11 +2,17 @@
 
 A collection of custom command-line tools written in Go.
 
+## Building
+
+```bash
+cd loc-count && go build -o loc-count
+```
+
 ## Tools
 
 ### loc-count
 
-A tool to count lines of code in a directory, organized by file extension.
+A tool to count lines of code in a directory, organized by file extension and subdirectory.
 
 **Usage:**
 ```bash
@@ -15,6 +21,7 @@ A tool to count lines of code in a directory, organized by file extension.
 
 **Options:**
 - `-ext`: Comma-separated list of file extensions to count (e.g., `.go,.py,.js`). If not specified, counts all files.
+- `-depth`: Maximum directory depth to traverse (-1 for unlimited, default: -1).
 
 **Example:**
 ```bash
@@ -23,8 +30,13 @@ A tool to count lines of code in a directory, organized by file extension.
 
 **Output:**
 ```
-.go: 150
-.py: 75
+./
+  .go: 150
+  Total: 150
+
+subdir/
+  .go: 75
+  Total: 75
 
 Total lines of code: 225
 ```
