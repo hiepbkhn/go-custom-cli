@@ -106,6 +106,10 @@ func countLines(root string, exts map[string]bool, maxDepth int) (map[string]map
 			if maxDepth >= 0 && depth > maxDepth {
 				return filepath.SkipDir
 			}
+			name := d.Name()
+			if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+				return filepath.SkipDir
+			}
 			return nil
 		}
 
@@ -115,6 +119,10 @@ func countLines(root string, exts map[string]bool, maxDepth int) (map[string]map
 
 		ext := filepath.Ext(path)
 		if exts != nil && !exts[ext] {
+			return nil
+		}
+
+		if isBinaryFile(path) {
 			return nil
 		}
 
@@ -158,4 +166,25 @@ func countFileLines(path string) (int, error) {
 	}
 
 	return lines, scanner.Err()
+}
+
+func isBinaryFile(path string) bool {
+	file, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+
+	buf := make([]byte, 512)
+	n, err := file.Read(buf)
+	if err != nil && err.Error() != "EOF" {
+		return false
+	}
+
+	for i := 0; i < n; i++ {
+		if buf[i] == 0 {
+			return true
+		}
+	}
+	return false
 }
