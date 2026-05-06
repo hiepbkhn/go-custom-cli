@@ -12,6 +12,7 @@ import (
 
 var (
 	extensions = flag.String("ext", "", "comma-separated list of file extensions to count (e.g. .go,.py,.js)")
+	depth      = flag.Int("depth", -1, "maximum directory depth to traverse (-1 for unlimited)")
 )
 
 func main() {
@@ -27,30 +28,30 @@ func main() {
 
 	exts := parseExtensions(*extensions)
 
-	counts, err := countLines(dir, exts)
+	counts, err := countLines(dir, exts, *depth)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 
-	type extCount struct {
-		ext   string
+	type dirCount struct {
+		dir   string
 		count int
 	}
 
-	var sorted []extCount
+	var sorted []dirCount
 	total := 0
-	for ext, count := range counts {
-		sorted = append(sorted, extCount{ext, count})
+	for d, count := range counts {
+		sorted = append(sorted, dirCount{d, count})
 		total += count
 	}
 
 	sort.Slice(sorted, func(i, j int) bool {
-		return sorted[i].ext < sorted[j].ext
+		return sorted[i].dir < sorted[j].dir
 	})
 
-	for _, ec := range sorted {
-		fmt.Printf("%s: %d\n", ec.ext, ec.count)
+	for _, dc := range sorted {
+		fmt.Printf("%s: %d\n", dc.dir, dc.count)
 	}
 	fmt.Printf("\nTotal lines of code: %d\n", total)
 }
@@ -69,7 +70,7 @@ func parseExtensions(extStr string) map[string]bool {
 	return exts
 }
 
-func countLines(root string, exts map[string]bool) (map[string]int, error) {
+func countLines(root string, exts map[string]bool, maxDepth int) (map[string]int, error) {
 	counts := make(map[string]int)
 
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
@@ -77,7 +78,24 @@ func countLines(root string, exts map[string]bool) (map[string]int, error) {
 			return nil
 		}
 
+		relPath, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+
+		depth := 0
+		if relPath != "." {
+			depth = len(strings.Split(relPath, string(filepath.Separator)))
+		}
+
 		if d.IsDir() {
+			if maxDepth >= 0 && depth > maxDepth {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+
+		if maxDepth >= 0 && depth-1 > maxDepth {
 			return nil
 		}
 
@@ -90,7 +108,13 @@ func countLines(root string, exts map[string]bool) (map[string]int, error) {
 		if err != nil {
 			return nil
 		}
-		counts[ext] += count
+
+		dir := filepath.Dir(relPath)
+		displayDir := "./"
+		if dir != "." {
+			displayDir = "./" + dir + "/"
+		}
+		counts[displayDir] += count
 		return nil
 	})
 
