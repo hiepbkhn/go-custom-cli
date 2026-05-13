@@ -5,7 +5,20 @@ A collection of custom command-line tools written in Go.
 ## Building
 
 ```bash
+# loc-count
 cd loc-count && go build -o loc-count
+
+# mem-info
+cd mem-info && go build -o mem-info
+
+# dir-size
+cd dir-size && go build -o dir-size
+
+# proc-info
+cd proc-info && go build -o proc-info
+
+# nvidia-gpu
+cd nvidia-gpu && go build -o gpu-info
 ```
 
 ## Tools
@@ -16,7 +29,7 @@ A tool to count lines of code in a directory, organized by file extension and su
 
 **Usage:**
 ```bash
-./loc-count/loc-count [options] <directory>
+./loc-count [options] <directory>
 ```
 
 **Options:**
@@ -25,18 +38,79 @@ A tool to count lines of code in a directory, organized by file extension and su
 
 **Example:**
 ```bash
-./loc-count/loc-count -ext=.go ./myproject
+./loc-count -ext=.go ./myproject
 ```
 
-**Output:**
-```
-./
-  .go: 150
-  Total: 150
+---
 
-subdir/
-  .go: 75
-  Total: 75
+### mem-info
 
-Total lines of code: 225
+A tool to measure memory bandwidth performance and display RAM device information.
+
+**Usage:**
+```bash
+./mem-info [options]
 ```
+
+**Options:**
+- `-device`: Show RAM device info from DMI/SMBIOS
+- `-size`: Buffer size in MB for benchmarking (default: 1024)
+- `-iter`: Number of iterations per benchmark (default: 3)
+
+**Example:**
+```bash
+./mem-info -size=2048 -iter=5
+./mem-info -device
+```
+
+---
+
+### dir-size
+
+A tool to display directory sizes sorted by size in descending order.
+
+**Usage:**
+```bash
+./dir-size [options] <directory>
+```
+
+**Options:**
+- `-depth`: Show results for subdirs at depth only (-1 for unlimited, default: -1)
+
+**Example:**
+```bash
+./dir-size -depth=2 /path/to/dir
+```
+
+---
+
+### proc-info
+
+A tool to display running processes with their memory usage in a tree structure.
+
+**Usage:**
+```bash
+./proc-info [options]
+```
+
+**Options:**
+- `-compact`: Sum child RAM to parent and hide children (default: true)
+
+**Example:**
+```bash
+./proc-info
+./proc-info -compact=false
+```
+
+---
+
+### gpu-info (nvidia-gpu)
+
+A tool to display NVIDIA GPU information using nvidia-smi.
+
+**Usage:**
+```bash
+./gpu-info
+```
+
+**Note:** Requires NVIDIA drivers and nvidia-smi to be installed.
